@@ -1,4 +1,4 @@
-"""Cell-mixing flow tracing for MODFLOW 6 output (Foley & Black 2013; Black & Foley 2013)."""
+"""Cell-mixing flow tracing for MODFLOW output (Foley & Black 2013; Black & Foley 2013)."""
 
 from . import (
     diagnostics,
@@ -26,6 +26,7 @@ from .mf6io import (
     read_step,
     read_step_files,
 )
+from .mfusgio import open_mfusg, read_mfusg_step
 from .network import (
     NetworkReader,
     global_nodes,
@@ -102,9 +103,11 @@ __all__ = [
     "network",
     "open_simulation",
     "open_files",
+    "open_mfusg",
     "open_model",
     "packages",
     "prt",
+    "read_mfusg_step",
     "read_network",
     "read_step",
     "read_step_files",

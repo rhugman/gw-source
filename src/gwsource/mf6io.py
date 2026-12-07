@@ -85,7 +85,7 @@ class ModelFiles:
 
 @dataclass
 class GridData:
-    """Connectivity and geometry read from a binary grid file."""
+    """Connectivity, active cells and optional geometry of a groundwater grid."""
 
     grid_type: str
     ia: np.ndarray
@@ -398,11 +398,17 @@ def _record_package(parent: str, text: str, used: set[str]) -> Package:
     return Package(name=name, text=text, parent=parent if name != parent else "")
 
 
-def _read_terms(cbc, indices: list[int], active: np.ndarray) -> dict:
-    """Collect external term entries and the FLOW-JA-FACE array from one step's records."""
+def _empty_terms() -> dict:
+    """Return the arrays and lists filled by a budget reader for one step."""
     out = {"cell": [], "flow": [], "package": [], "bound": [], "packages": [], "flowja": None}
     out["iflowface"] = []
     out["saturation"] = None
+    return out
+
+
+def _read_terms(cbc, indices: list[int], active: np.ndarray) -> dict:
+    """Collect external term entries and the FLOW-JA-FACE array from one step's records."""
+    out = _empty_terms()
     used: set[str] = set()
     for idx in indices:
         header = cbc.recordarray[idx]
@@ -506,8 +512,16 @@ class StepReader:
         return [(int(k), int(p)) for k, p in self.cbc.get_kstpkper()]
 
     def step_length(self, kstpkper: tuple[int, int]) -> float:
-        """Return the length (DELT) of a saved time step, from the budget record header."""
-        return float(self.cbc.recordarray[_step_record_indices(self.cbc, kstpkper)[0]]["delt"])
+        """Return the length (DELT) of a saved time step."""
+        index = _step_record_indices(self.cbc, kstpkper)[0]
+        return self._step_time(kstpkper, index)[1]
+
+    def _step_time(self, kstpkper: tuple[int, int], index: int) -> tuple[float, float]:
+        header = self.cbc.recordarray[index]
+        return float(header["totim"]), float(header["delt"])
+
+    def _read_terms(self, indices: list[int], active: np.ndarray) -> dict:
+        return _read_terms(self.cbc, indices, active)
 
     def thickness(
         self, kstpkper: tuple[int, int], saturation: np.ndarray | None, active: np.ndarray
@@ -526,7 +540,7 @@ class StepReader:
         """Read one time step into a FlowStep."""
         active = self.grid.idomain > 0
         indices = _step_record_indices(self.cbc, kstpkper)
-        terms = _read_terms(self.cbc, indices, active)
+        terms = self._read_terms(indices, active)
         assert terms["flowja"].size == self.grid.ja.size, "FLOW-JA-FACE length does not match NJA"
         term_package = _concat(terms["package"], np.int64)
         term_bound = _concat(terms["bound"], np.int64)
@@ -535,7 +549,7 @@ class StepReader:
             names = _term_boundnames(
                 self.boundnames, terms["packages"], term_package, term_bound, kstpkper[1]
             )
-        header = self.cbc.recordarray[indices[0]]
+        totim, delt = self._step_time(kstpkper, indices[0])
         thickness, thickness_source = self.thickness(kstpkper, terms["saturation"], active)
         return FlowStep(
             ia=self.grid.ia,
@@ -554,10 +568,10 @@ class StepReader:
             grid_shape=self.grid.shape,
             grid_type=self.grid.grid_type,
             kstpkper=tuple(int(k) for k in kstpkper),
-            totim=float(header["totim"]),
+            totim=totim,
             notes={
                 **(self.notes or {}),
-                "delt": float(header["delt"]),
+                "delt": delt,
                 "thickness_from": thickness_source,
             },
         )

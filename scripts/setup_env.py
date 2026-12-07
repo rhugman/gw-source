@@ -10,8 +10,8 @@ The script:
 
 1. reinstalls FloPy from its develop branch, so a moving branch is always pulled fresh;
 2. regenerates FloPy's MODFLOW 6 classes from the MODFLOW 6 develop input definitions (DFNs);
-3. downloads the MODFLOW 6 nightly build, triangle (used by the Voronoi grids) and PEST++ (used by
-   tutorial 09) into bin/;
+3. downloads the MODFLOW 6 nightly build, MODFLOW-USG, triangle (used by the Voronoi grids) and
+   PEST++ (used by tutorial 09) into bin/;
 4. prints the FloPy version and commit and `mf6 --version`.
 
 Rerun it whenever you want to pick up new FloPy or MODFLOW 6 changes.
@@ -56,15 +56,15 @@ def generate_flopy_classes() -> None:
 
 
 def download_programs(bin_dir: Path = BIN) -> None:
-    """Download the MF6 nightly build, triangle and PEST++ into bin_dir."""
-    print(f"==> Downloading MODFLOW 6, triangle and PEST++ into {bin_dir}", flush=True)
+    """Download the MF6 nightly build, MODFLOW-USG, triangle and PEST++ into bin_dir."""
+    print(f"==> Downloading MODFLOW 6, MODFLOW-USG, triangle and PEST++ into {bin_dir}", flush=True)
     bin_dir.mkdir(parents=True, exist_ok=True)
     # Archives go to a throwaway folder rather than get-modflow's default ~/Downloads.
     with tempfile.TemporaryDirectory() as downloads:
         run(python_module("flopy.utils.get_modflow", "--repo", "modflow6-nightly-build",
                           "--downloads-dir", downloads, str(bin_dir)))
         run(python_module("flopy.utils.get_modflow", "--repo", "executables", "--subset",
-                          "triangle", "--downloads-dir", downloads, str(bin_dir)))
+                          "mfusg,triangle", "--downloads-dir", downloads, str(bin_dir)))
         run(python_module("pyemu.utils.get_pestpp", "--downloads-dir", downloads, str(bin_dir)))
 
 

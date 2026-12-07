@@ -10,6 +10,7 @@ module.
    :caption: Modules
 
    gwsource.mf6io
+   gwsource.mfusgio
    gwsource.flowstep
    gwsource.selectors
    gwsource.trace

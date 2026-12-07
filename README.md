@@ -6,13 +6,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23782547.svg)](https://doi.org/10.5281/zenodo.23782547)
 
-Where does the water pumped by a well come from? Where does recharge under a polluted site end up? `gwsource` answers such questions from the output of a MODFLOW 6 groundwater-flow model. It reads the binary grid file and the cell-by-cell budget file that the model saves. For every cell it then works out what fraction and volume of the cell's water reaches a chosen destination (backward tracing, or capture) and what fraction came from a chosen source (forward tracing, or fate).
+Where does the water pumped by a well come from? Where does recharge under a polluted site end up? `gwsource` answers such questions from the grid and cell-by-cell budget of a MODFLOW 6 or MODFLOW-USG DISU model. For every cell it works out what fraction and volume of the cell's water reaches a chosen destination (backward tracing, or capture) and what fraction came from a chosen source (forward tracing, or fate).
 
 `gwsource` builds upon the cell-mixing flow-tracing method of Foley & Black (2013) and Black & Foley (2013). The code writes the trace as one sparse system of linear equations and solves it for many destinations or sources at once. Flow loops, weak sinks and package networks are therefore handled exactly, and every result is checked against the model's water budget.
 
 ## What it does
 
-- Backward (capture) and forward (fate) tracing of steady flow, on DIS, DISV and DISU grids.
+- Backward (capture) and forward (fate) tracing on MODFLOW 6 DIS, DISV and DISU grids and on MODFLOW-USG DISU grids.
 - Optional strong sinks: chosen packages take all the water of their cells, as particles stop in a strong sink.
 - Transient flow: each time step as a snapshot, or true tracking of tagged water through storage, forward and backward in time.
 - Eulerian mean travel time and water age.
@@ -43,6 +43,24 @@ res = gs.backward(step, {"supply_well": well})
 capture = res.fraction_through["supply_well"]  # per cell: share of its water that reaches the well
 gs.export.to_netcdf("supply_well.nc", step, res)
 ```
+
+## MODFLOW-USG DISU
+
+Save the LPF or BCF cell budget and all boundary flows to one groundwater budget file. Pass that
+file and the model name file to `read_mfusg_step`. Package selectors use USG budget labels such
+as `WELLS`, `RECHARGE` and `CONSTANT HEAD`.
+
+```python
+step = gs.read_mfusg_step("model.nam", "model.cbc", kstpkper=(0, 0))
+wells = gs.select(step, package="WELLS")
+capture = gs.backward(step, {"wells": wells}).fraction_through["wells"]
+```
+
+Use `gs.open_mfusg("model.nam", "model.cbc")` as a context manager to read multiple saved steps.
+Non-compact budgets use the fixed time-step schedule in the DISU file. Results are flat arrays
+in DISU node order, with MODFLOW-USG node 1 at index 0. The USG reader supports forward and
+backward flow snapshots for a single groundwater domain. Travel time, volume-based transient
+tracking and map exports require geometry or saturation data beyond this reader's inputs.
 
 ## Documentation and tutorials
 

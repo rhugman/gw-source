@@ -24,7 +24,7 @@ python scripts/setup_env.py
 `environment.yml` holds the conda-forge packages, FloPy from its `develop` branch, and `gwsource` installed editable. `scripts/setup_env.py` then:
 
 1. reinstalls FloPy `develop` and regenerates its MF6 classes from the MODFLOW 6 `develop` definition files;
-2. downloads the MODFLOW 6 nightly build, `triangle` (used by the Voronoi grids) and PEST++ (used by tutorial 09) into `bin/`;
+2. downloads the MODFLOW 6 nightly build, MODFLOW-USG, `triangle` (used by the Voronoi grids) and PEST++ (used by tutorial 09) into `bin/`;
 3. prints the FloPy version and commit and `mf6 --version`.
 
 Rerun `python scripts/setup_env.py` whenever you want to pick up new FloPy or MODFLOW 6 changes. To update the packages of an existing environment, run `mamba env update -n gw-source -f environment.yml`.
@@ -35,7 +35,7 @@ Rerun `python scripts/setup_env.py` whenever you want to pick up new FloPy or MO
 mamba run -n gw-source pytest
 ```
 
-The tests build and run small MODFLOW 6 models in temporary folders, so `bin/mf6` (`bin\mf6.exe` on Windows) must exist. The pytest header records the FloPy commit and MF6 version used. Large checks are marked `slow` and the execution of the tutorial notebooks is marked `tutorials`. Both are skipped by default:
+The tests build and run small MODFLOW 6 and MODFLOW-USG models in temporary folders, so `bin/mf6` and `bin/mfusg` (with `.exe` extensions on Windows) must exist. The pytest header records the FloPy commit and MF6 version used. Large checks are marked `slow` and the execution of the tutorial notebooks is marked `tutorials`. Both are skipped by default:
 
 ```bash
 mamba run -n gw-source pytest -m "slow or tutorials"
